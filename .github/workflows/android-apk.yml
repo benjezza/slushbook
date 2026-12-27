@@ -1,6 +1,10 @@
 name: Build Android test APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/android-apk.yml
 permissions:
   contents: read
 jobs:
@@ -18,6 +22,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
       - run: npm ci
       - run: npm run check
       - run: npx expo prebuild --platform android --no-install
