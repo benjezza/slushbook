@@ -2,7 +2,7 @@
   "expo": {
     "name": "Slushbook",
     "slug": "slushbook",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
@@ -11,15 +11,37 @@
       "bundleIdentifier": "com.benjezza.slushbook",
       "infoPlist": {
         "UIFileSharingEnabled": true,
-        "LSSupportsOpeningDocumentsInPlace": true
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "NSLocalNetworkUsageDescription": "Slushbook connects directly to a friend\u2019s phone to share encrypted recipes on your Wi-Fi."
       }
     },
     "android": {
-      "package": "com.benjezza.slushbook"
+      "package": "com.benjezza.slushbook",
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_WIFI_STATE"
+      ]
     },
     "plugins": [
       "expo-document-picker",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Slushbook to scan a friend\u2019s nearby sharing QR code.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Slushbook to choose photos for your drink recipes.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

@@ -1,43 +1,52 @@
 # Slushbook
 
-An open-source, offline drinks recipe book for Android and iPhone, built with React Native, Expo and TypeScript.
+An open-source drinks recipe book for Android and iPhone, built with React Native, Expo and TypeScript. No account, database or hosted service.
 
-## First version
+## Features
 
-- Create, edit, delete, search and favourite recipes.
-- Store category, ingredients, method and machine notes.
-- Scale ingredient quantities to a target batch volume.
-- Keep each recipe as a JSON file on the device; no account, server or database.
-- Export your collection as a versioned JSON backup and import new recipes without overwriting existing IDs.
+- Create, edit, delete, search and favourite drink recipes.
+- Add a photo, ingredients, method and machine notes; scale quantities to a target batch volume.
+- Keep a personal book as local JSON files with import/export backups.
+- Add selected recipes to a separate, locally encrypted **Friends’ Book**.
+- Share Friends’ Book and photos directly over nearby Wi-Fi using a temporary QR invite and funny-word confirmation.
+- Import contributions without silently overwriting local edits; differing versions are kept as shared copies.
 
-This is an early implementation, not a device-tested release. Website imports, photos, native incoming Share-menu integration and Android user-selected recipe folders are not implemented yet. Generic template icons are temporary.
+Early implementation: real-device Android/iPhone pairing is not verified yet. Website importing, incoming Android/iOS Share-menu integration, remote sharing and Friends’ Book recovery exports remain future work. The launcher icon is a template placeholder.
 
-## Run
+## Development
 
-Requires Node.js 24 LTS and npm.
+Requires Node.js 24 LTS and npm. This app uses Expo SDK 58 and a custom native TCP module, so **Expo Go cannot run the complete app**.
 
 ```sh
 npm ci
 npm run check
-npm start
+npm run android
+# On macOS with Xcode:
+npm run ios
 ```
 
-Open using a compatible Expo Go version on Android or iOS, or build a development app. Native iOS builds require macOS/Xcode or a cloud build service. The project uses Expo SDK 58; use an Expo Go version supporting that SDK.
+Android Studio/Android SDK is required for local Android builds. Native iOS builds require macOS/Xcode. The `android`/`ios` scripts run Expo's native build commands; generated native folders are ignored in Git and regenerated with `npx expo prebuild`.
 
-## Storage and backup
+## Sharing
 
-Recipes live in the app's Documents/recipes directory, one JSON file per recipe. The app performs no network requests for recipe storage. No cloud account or API key is needed. On iOS, file sharing is enabled so Documents can be accessed through Files in standalone builds.
+Open **Friends’ Book → Share or receive nearby**. The sender shows a QR, the recipient scans it, compares the words and confirms importing. Both apps must stay open on the same reachable private Wi-Fi network. To send updates back, swap roles and create a new QR. Internet is not required; hotspot compatibility depends on the devices and still needs testing. There is no ongoing server or background synchronisation.
 
-**Export a backup before uninstalling, clearing app data or changing phones.** App-local storage may be deleted during uninstall. Sharing a backup lets you save it in Files, Drive or another destination supported by your phone. Backups contain all recipe text. Images are not supported yet. Previous recipe copies are retained as `.previous` files for manual recovery, but are not included in exports.
+The QR contains a temporary random encryption key. Share it only with the intended recipient. Funny words identify the session; they are not enough on their own to find another phone. Remote sharing is planned later, without introducing hosting unless explicitly agreed.
 
-Imports validate the entire backup first. Existing IDs are skipped, not overwritten. If an import is interrupted, already added recipes remain; importing again adds the rest. Scaling changes quantities only, and does not determine whether a mixture will freeze correctly. Follow your machine's fill, sugar and alcohol guidelines.
+See [Friends’ Book design, security boundaries and recovery limitations](docs/FRIENDS_BOOK.md).
 
-## Build
+## Files, encryption and backups
 
-`eas.json` contains preview (Android APK / iOS internal distribution), simulator and store profiles. To use Expo's optional cloud service, configure your own Expo project with `npx eas-cli@latest build:configure`, then build with `npx eas-cli@latest build --platform android --profile preview` (or `ios`). Cloud services may have quotas or charges. Physical iPhone distribution requires Apple signing/provisioning; store/TestFlight distribution requires the appropriate developer membership. No signing credentials are committed.
+Personal recipes live in `Documents/recipes`, one JSON file per recipe. Their photos are embedded in JSON. Personal recipes and exported personal JSON backups are **not encrypted**. Export before uninstalling or changing phones.
 
-GitHub Actions runs type checks, unit tests and JavaScript bundle exports for both platforms. It does not produce signed mobile binaries or publish to either store.
+Friends’ Book is an encrypted JSON file, with its key stored separately in OS-backed SecureStore. Transfers use TweetNaCl authenticated encryption with a fresh random key per session; no recipes or keys are uploaded anywhere. Export/recovery of Friends’ Book keys is not implemented yet: keep a trusted friend's usable copy before uninstalling, clearing data or moving devices. OS backup alone may not restore its key.
+
+This encryption integration is not independently audited. Both native apps need physical-device testing before a release. Scaling adjusts quantities only; follow your machine's fill, sugar and alcohol guidelines.
+
+## Build and checks
+
+GitHub Actions runs TypeScript checks, functional tests and bundle exports for Android/iOS. A manual Android APK workflow is provided. `eas.json` contains optional cloud-build profiles; Expo hosting/cloud builds are not required and no service has been provisioned. Signing credentials are never committed. Physical iPhone distribution requires appropriate Apple signing/provisioning; store/TestFlight distribution needs the relevant developer membership.
 
 ## Licence
 
-MIT. Your saved recipes stay on your device and are not uploaded to this repository. Respect source authors' rights when sharing recipe content.
+MIT. Your recipes remain on your devices; they are not uploaded to this repository. Respect source authors' rights when sharing recipe content.
