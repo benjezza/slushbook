@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Slushbook",
+    "slug": "slushbook",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.benjezza.slushbook",
+      "infoPlist": {
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true
+      }
+    },
+    "android": {
+      "package": "com.benjezza.slushbook"
+    },
+    "plugins": [
+      "expo-document-picker",
+      "expo-sharing"
+    ]
+  }
+}
