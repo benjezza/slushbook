@@ -2,7 +2,7 @@
   "expo": {
     "name": "Slushbook",
     "slug": "slushbook",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "default",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
@@ -13,7 +13,8 @@
         "UIFileSharingEnabled": true,
         "LSSupportsOpeningDocumentsInPlace": true,
         "NSLocalNetworkUsageDescription": "Slushbook connects directly to a friend\u2019s phone to share encrypted recipes on your Wi-Fi."
-      }
+      },
+      "buildNumber": "3"
     },
     "android": {
       "package": "com.benjezza.slushbook",
@@ -21,7 +22,8 @@
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.ACCESS_WIFI_STATE"
-      ]
+      ],
+      "versionCode": 3
     },
     "plugins": [
       "expo-document-picker",

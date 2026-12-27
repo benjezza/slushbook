@@ -3,6 +3,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -19,6 +20,11 @@ import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import { loadFriends, saveFriends, mergeFriends } from "./src/friendsStorage";
 import { FriendsShare } from "./src/FriendsShare";
+import { WebsiteImport } from "./src/WebsiteImport";
+import {
+  editIngredientLines,
+  parseEditedIngredientLines,
+} from "./shared/websiteImport";
 import { type Recipe, scaleIngredients } from "./src/recipes";
 import {
   backupFile,
@@ -112,7 +118,8 @@ function Book() {
     [busy, setBusy] = useState(false);
   const [friends, setFriends] = useState<Recipe[]>([]),
     [scope, setScope] = useState<"personal" | "friends">("personal"),
-    [sharing, setSharing] = useState(false);
+    [sharing, setSharing] = useState(false),
+    [websiteImport, setWebsiteImport] = useState(false);
   const recipes = scope === "friends" ? friends : personalRecipes;
   const refresh = async () => {
     const [personal, shared] = await Promise.all([
@@ -167,27 +174,13 @@ function Book() {
   function edit(r: Recipe) {
     setSelected(null);
     setDraft({ ...r });
-    setBatch(String(r.batchMl));
-    setIngredientsText(
-      r.ingredients
-        .map((i) => `${i.amount} | ${i.unit} | ${i.name}`)
-        .join("\n"),
-    );
+    setBatch(r.batchMl > 0 ? String(r.batchMl) : "");
+    setIngredientsText(editIngredientLines(r.ingredients));
   }
   async function save() {
     if (!draft) return;
     try {
-      const ingredients = ingredientsText
-        .split("\n")
-        .filter((l) => l.trim())
-        .map((line) => {
-          const parts = line.split("|").map((p) => p.trim());
-          if (parts.length !== 3)
-            throw new Error(
-              "Use one ingredient per line: quantity | unit | ingredient",
-            );
-          return { amount: Number(parts[0]), unit: parts[1], name: parts[2] };
-        });
+      const ingredients = parseEditedIngredientLines(ingredientsText);
       await persist({ ...draft, batchMl: Number(batch), ingredients });
       await refresh();
       setDraft(null);
@@ -293,9 +286,27 @@ function Book() {
               onClose={() => setSharing(false)}
             />
           )}
+          {websiteImport && (
+            <WebsiteImport
+              initialBook={scope}
+              onClose={() => setWebsiteImport(false)}
+              onReview={(recipe, book) => {
+                setScope(book);
+                setWebsiteImport(false);
+                edit(recipe);
+              }}
+            />
+          )}
           {draft ? (
             <>
               <Text style={s.heading}>Mix something good.</Text>
+              {!!draft.sourceUrl && (
+                <Text style={s.secondary}>
+                  Imported recipe — check the batch volume and ingredients
+                  before saving. Ingredients marked ? stay as written when
+                  scaling.
+                </Text>
+              )}
               {!!draft.image && (
                 <Image source={{ uri: draft.image }} style={s.photo} />
               )}
@@ -331,7 +342,7 @@ function Book() {
                 numeric
               />
               <Field
-                label="Ingredients — one per line: 100 | ml | lime juice"
+                label="Ingredients — quantity | unit | ingredient (? keeps it as written)"
                 value={ingredientsText}
                 onChange={setIngredientsText}
                 multiline
@@ -380,9 +391,24 @@ function Book() {
               <Text style={s.section}>Ingredients</Text>
               {scaled.map((i, n) => (
                 <Text key={n} style={s.ingredient}>
-                  {i.amount} {i.unit} · {i.name}
+                  {i.unscaled ? i.name : `${i.amount} ${i.unit} · ${i.name}`}
                 </Text>
               ))}
+              {selected.ingredients.some((i) => i.unscaled) && (
+                <Text style={s.secondary}>
+                  Some ingredients are kept as written and don’t scale
+                  automatically.
+                </Text>
+              )}
+              {!!selected.sourceUrl && (
+                <Button
+                  title="View source recipe"
+                  muted
+                  onPress={() => {
+                    Linking.openURL(selected.sourceUrl!).catch(error);
+                  }}
+                />
+              )}
               <Text style={s.section}>Method</Text>
               <Text style={s.body}>
                 {selected.method || "No method added."}
@@ -506,6 +532,11 @@ function Book() {
                       onPress={() => setOnlyFavourites(!onlyFavourites)}
                     />
                   </View>
+                  <Button
+                    title="Import from website"
+                    muted
+                    onPress={() => setWebsiteImport(true)}
+                  />
                   <Text style={s.section}>
                     {filtered.length}{" "}
                     {filtered.length === 1 ? "recipe" : "recipes"}

@@ -1,4 +1,10 @@
-export type Ingredient = { name: string; amount: number; unit: string };
+import { websiteUrl } from "../shared/webUrl.ts";
+export type Ingredient = {
+  name: string;
+  amount: number;
+  unit: string;
+  unscaled?: boolean;
+};
 export type Recipe = {
   id: string;
   title: string;
@@ -9,6 +15,7 @@ export type Recipe = {
   notes: string;
   favourite: boolean;
   image?: string;
+  sourceUrl?: string;
 };
 export function validateRecipe(value: unknown): Recipe {
   if (!value || typeof value !== "object") throw new Error("Invalid recipe");
@@ -38,7 +45,8 @@ export function validateRecipe(value: unknown): Recipe {
       !i.name.trim() ||
       typeof i.unit !== "string" ||
       !Number.isFinite(i.amount) ||
-      i.amount < 0
+      i.amount < 0 ||
+      (i.unscaled !== undefined && typeof i.unscaled !== "boolean")
     )
       throw new Error("Check ingredient quantities");
   if (
@@ -48,7 +56,13 @@ export function validateRecipe(value: unknown): Recipe {
       !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(r.image))
   )
     throw new Error("Use a JPEG image smaller than 1 MB");
+  if (
+    r.sourceUrl !== undefined &&
+    (typeof r.sourceUrl !== "string" || r.sourceUrl.length > 4000)
+  )
+    throw new Error("Invalid source website link");
   return {
+    ...(r.sourceUrl ? { sourceUrl: websiteUrl(r.sourceUrl) } : {}),
     ...(r.image ? { image: r.image } : {}),
     id: r.id,
     title: r.title.trim(),
@@ -58,6 +72,7 @@ export function validateRecipe(value: unknown): Recipe {
       name: i.name,
       amount: i.amount,
       unit: i.unit,
+      ...(i.unscaled ? { unscaled: true } : {}),
     })),
     method: r.method,
     notes: r.notes,
@@ -72,7 +87,9 @@ export function scaleIngredients(
     throw new Error("Enter a positive batch size");
   return recipe.ingredients.map((i) => ({
     ...i,
-    amount: Math.round(((i.amount * targetMl) / recipe.batchMl) * 100) / 100,
+    amount: i.unscaled
+      ? i.amount
+      : Math.round(((i.amount * targetMl) / recipe.batchMl) * 100) / 100,
   }));
 }
 export function parseBackup(text: string): Recipe[] {

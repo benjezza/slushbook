@@ -33,7 +33,9 @@ The app uses Expo Crypto for secure randomness. It does not use Math.random for 
 - Missing recipes do not delete local recipes.
 - This deliberately avoids silently resolving concurrent edits. Users review retained versions themselves.
 
-JPEG photos are resized and compressed when selected, embedded in recipe JSON and included inside the encrypted snapshot. Limits: roughly 1 MB per image, 1,000 recipes, 10 MB of plaintext snapshot and 16 MB of encrypted wire framing. Inputs are treated as untrusted and structurally validated. OS image decoding and camera/network behaviour still require device testing.
+JPEG photos are resized and compressed when selected or imported from a website, embedded in recipe JSON and included inside the encrypted snapshot. Limits: roughly 1 MB per image, 1,000 recipes, 10 MB of plaintext snapshot and 16 MB of encrypted wire framing. Inputs are treated as untrusted and structurally validated. OS image decoding and camera/network behaviour still require device testing.
+
+Imported source URLs and unscaled ingredient flags are preserved inside the encrypted book. Snapshots containing unscaled ingredients use version 2; the updated app still reads version 1. Older apps reject version 2 instead of treating unparsed quantities as numbers.
 
 ## Persistence and recovery
 

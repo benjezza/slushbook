@@ -62,9 +62,17 @@ export function parseInvite(text: string, now = Date.now()): Invite {
     throw new Error("The invitation words do not match its key.");
   return v;
 }
-export type BookSnapshot = { app: "slushbook"; version: 1; recipes: Recipe[] };
+export type BookSnapshot = {
+  app: "slushbook";
+  version: 1 | 2;
+  recipes: Recipe[];
+};
 export function snapshot(recipes: Recipe[]): BookSnapshot {
-  return { app: "slushbook", version: 1, recipes: recipes.map(validateRecipe) };
+  return {
+    app: "slushbook",
+    version: recipes.some((r) => r.ingredients.some((i) => i.unscaled)) ? 2 : 1,
+    recipes: recipes.map(validateRecipe),
+  };
 }
 export function validateSnapshot(value: unknown): BookSnapshot {
   if (!value || typeof value !== "object")
@@ -72,7 +80,7 @@ export function validateSnapshot(value: unknown): BookSnapshot {
   const v = value as BookSnapshot;
   if (
     v.app !== "slushbook" ||
-    v.version !== 1 ||
+    (v.version !== 1 && v.version !== 2) ||
     !Array.isArray(v.recipes) ||
     v.recipes.length > 1000
   )
@@ -82,7 +90,7 @@ export function validateSnapshot(value: unknown): BookSnapshot {
     throw new Error("Duplicate recipe IDs in shared book");
   if (decodeUTF8(JSON.stringify(v)).length > 10000000)
     throw new Error("Shared book is too large. Share a smaller collection.");
-  return { app: "slushbook", version: 1, recipes };
+  return { app: "slushbook", version: v.version, recipes };
 }
 export function encryptSnapshot(recipes: Recipe[], key: Uint8Array): Sealed {
   return seal(validateSnapshot(snapshot(recipes)), key);
